@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billiards Timer</title>
+</head>
+<style>
+    :root {
+        color-scheme: dark;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 1.25rem;
+        background:
+            radial-gradient(circle at 50% 20%, rgba(39, 174, 96, 0.18), transparent 28rem),
+            linear-gradient(145deg, #07110d 0%, #111 58%, #090909 100%);
+        color: #f8faf9;
+        text-align: center;
+    }
+
+    .card {
+        width: min(680px, 100%);
+        padding: clamp(1.25rem, 4vw, 2.5rem);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 24px;
+        background: rgba(18, 24, 21, 0.86);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(12px);
+    }
+
+    .label {
+        margin-bottom: 0.65rem;
+        color: #b8c5be;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .timer {
+        min-height: 1.15em;
+        color: #ffffff;
+        font-size: clamp(3.25rem, 12vw, 6.5rem);
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.055em;
+        line-height: 1;
+        text-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .next {
+        margin-top: 0.85rem;
+        color: #d3ddd7;
+        font-size: 0.95rem;
+    }
+
+    .rate {
+        margin-top: 1.25rem;
+        color: #ffffff;
+        font-size: 1rem;
+    }
+
+    #priceTag {
+        border-color: rgba(81, 207, 132, 0.7) !important;
+        background: rgba(81, 207, 132, 0.09);
+    }
+
+    #sessionCost {
+        color: #a7efbd;
+        font-size: clamp(1rem, 3vw, 1.15rem);
+    }
+
+    .controls {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-top: 1.35rem;
+    }
+
+    .controls button {
+        min-height: 44px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px;
+        padding: 0.7rem 1.1rem;
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+
+    .controls button:hover {
+        border-color: rgba(255, 255, 255, 0.32);
+        background: rgba(255, 255, 255, 0.15);
+        transform: translateY(-2px);
+    }
+
+    .controls button:active {
+        transform: translateY(0);
+    }
+
+    .controls button:focus-visible {
+        outline: 3px solid rgba(81, 207, 132, 0.45);
+        outline-offset: 3px;
+    }
+
+    #endSession {
+        border-color: rgba(255, 107, 107, 0.35);
+        background: rgba(255, 107, 107, 0.11);
+        color: #ffb3b3;
+    }
+
+    .qr-section {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    #qrcode {
+        display: flex;
+        justify-content: center;
+        margin-top: 0.8rem;
+    }
+
+    #qrcode canvas,
+    #qrcode img {
+        width: min(220px, 58vw) !important;
+        height: auto !important;
+        border: 10px solid #ffffff;
+        border-radius: 14px;
+        background: #ffffff;
+        box-shadow: 0 14px 35px rgba(0, 0, 0, 0.38);
+    }
+
+    @media (max-width: 520px) {
+        body {
+            padding: 0.75rem;
+        }
+
+        .card {
+            border-radius: 18px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        #endSession {
+            grid-column: 1 / -1;
+        }
+
+        .controls button {
+            width: 100%;
+            padding-inline: 0.65rem;
+        }
+    }
+</style>
+<body>
+    <div class="card">
+        <section id="qrView" class="qr-section">
+            <div class="label">QR Access to Timer</div>
+            <div id="qrcode"></div>
+            <div class="next" id="qrTimer">New QR code in 10 seconds</div>
+        </section>
+
+        <section id="timerView">
+            <div class="label">Time Remaining</div>
+            <div class="timer" id="timer">00:00</div>
+            <div class="next" id="next">Session ended</div>
+            <div class="rate">
+                <div id="priceTag" style="display: inline-block; margin-bottom: 0.25rem; padding: 0.4rem 0.8rem; border: 2px solid white; border-radius: 8px; font-weight: bold;">Per 1 Hour — 140 Pesos</div>
+                <div id="sessionCost" style="margin-top: 0.25rem; font-weight: bold;">Session cost = ₱0.00</div>
+            </div>
+            <div class="controls">
+                <button id="endSession" type="button">End Timer</button>
+                <button id="add30" type="button">+30 Minutes</button>
+                <button id="addHour" type="button">+1 Hour</button>
+            </div>
+        </section>
+    </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    const STORAGE_KEY = "billiardsTimerEndTime";
+    const COST_STORAGE_KEY = "billiardsTimerSessionCost";
+    const HOURLY_RATE = 140;
+    const params = new URLSearchParams(window.location.search);
+    const isTimerPage = params.get("mode") === "timer";
+
+    const qrView = document.getElementById("qrView");
+    const timerView = document.getElementById("timerView");
+
+    qrView.style.display = isTimerPage ? "none" : "block";
+    timerView.style.display = isTimerPage ? "block" : "none";
+
+    if (!isTimerPage) {
+      const qrContainer = document.getElementById("qrcode");
+      const qrTimerEl = document.getElementById("qrTimer");
+      let qrSecondsRemaining = 10;
+
+      function generateQr() {
+        const address = new URL(window.location.href);
+        address.search = "";
+        address.hash = "";
+        address.searchParams.set("mode", "timer");
+        address.searchParams.set("qr", String(Math.floor(Date.now() / 10000)));
+
+        qrContainer.replaceChildren();
+        new QRCode(qrContainer, {
+          text: address.href,
+          width: 220,
+          height: 220,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+
+        qrSecondsRemaining = 10;
+        qrTimerEl.textContent = "New QR code in 10 seconds";
+      }
+
+      generateQr();
+      setInterval(() => {
+        qrSecondsRemaining -= 1;
+        if (qrSecondsRemaining <= 0) {
+          generateQr();
+        } else {
+          qrTimerEl.textContent = `New QR code in ${qrSecondsRemaining} second${qrSecondsRemaining === 1 ? "" : "s"}`;
+        }
+      }, 1000);
+    } else {
+      const timerEl = document.getElementById("timer");
+      const nextTimeEl = document.getElementById("next");
+      const sessionCostEl = document.getElementById("sessionCost");
+
+      let endTime = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+      let sessionCost = Number(localStorage.getItem(COST_STORAGE_KEY)) || 0;
+
+      function pad(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function updateSessionCost() {
+        sessionCostEl.textContent = `Session cost = ₱${sessionCost.toFixed(2)}`;
+      }
+
+      function saveTimer() {
+        localStorage.setItem(STORAGE_KEY, String(endTime));
+        localStorage.setItem(COST_STORAGE_KEY, String(sessionCost));
+      }
+
+      function addSessionTime(milliseconds) {
+        endTime = (endTime > Date.now() ? endTime : Date.now()) + milliseconds;
+        sessionCost += (milliseconds / (60 * 60 * 1000)) * HOURLY_RATE;
+        saveTimer();
+        updateSessionCost();
+        tick();
+      }
+
+      function tick() {
+        const remaining = endTime - Date.now();
+
+        if (endTime === 0 || remaining <= 0) {
+          timerEl.textContent = "00:00";
+          nextTimeEl.textContent = "Session ended";
+          endTime = 0;
+          sessionCost = 0;
+          saveTimer();
+          updateSessionCost();
+          return;
+        }
+
+        const totalSeconds = Math.ceil(remaining / 1000);
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        timerEl.textContent = hours > 0
+          ? `${hours}:${pad(minutes)}:${pad(seconds)}`
+          : `${pad(minutes)}:${pad(seconds)}`;
+        nextTimeEl.textContent = `Ends at ${new Date(endTime).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        })}`;
+      }
+
+      document.getElementById("endSession").addEventListener("click", () => {
+        endTime = 0;
+        sessionCost = 0;
+        saveTimer();
+        tick();
+      });
+
+      document.getElementById("add30").addEventListener("click", () => {
+        addSessionTime(30 * 60 * 1000);
+      });
+
+      document.getElementById("addHour").addEventListener("click", () => {
+        addSessionTime(60 * 60 * 1000);
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key === STORAGE_KEY) endTime = Number(event.newValue) || 0;
+        if (event.key === COST_STORAGE_KEY) sessionCost = Number(event.newValue) || 0;
+        updateSessionCost();
+        tick();
+      });
+
+      updateSessionCost();
+      tick();
+      setInterval(tick, 250);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) tick();
+      });
+    }
+  </script>
+</body>
+
+</html>
